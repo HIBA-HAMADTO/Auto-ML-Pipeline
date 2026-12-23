@@ -1,6 +1,10 @@
 import mlflow
 from sklearn.model_selection import RandomizedSearchCV
 from src.config import config
+import  mlflow.sklearn
+import numpy as np
+import pandas as pd
+from sklearn.metrics import r2_score, mean_squared_error, accuracy_score, f1_score
 
 def get_param_grids(problem_type):
     """
@@ -107,20 +111,64 @@ def tune_top_models(results_df, models, X_train_p, y_train, problem_type, top_n=
     for model_name in results_df.index:
         if len(tuned_results) >= top_n:
             break
-        if model_name not in param_grid or model_name not in models:
+        if model_name not in param_grid:
             continue
         
         with mlflow.start_run(run_name=f"{model_name}_tuned"):
             search = RandomizedSearchCV(
-                        estimator=models[name],
-                        param_distributions=param_grid[name],
+                        estimator=models[model_name],
+                        param_distributions=param_grid[model_name],
                         n_iter=n_iter,
                         cv=config.CV_FOLDS,
                         scoring=scoring,
                         n_jobs=config.N_JOBS,
                         random_state=config.RANDOM_STATE,
                         verbose=1
-                    )
-        
+                        )
+            search.fit(X_train_p, y_train)
 
+            mlflow.log_params(search.best_params_)
+            mlflow.log_metric(f"best_cv_{scoring}", search.best_score_)
 
+            tuned_results[model_name] = {
+                'best_estimator': search.best_estimator_,
+                'best_params': search.best_params_,
+                'best_score': search.best_score_,
+            }
+
+            mlflow.sklearn.log_model(
+                search.best_estimator_,
+                name="tuned_model",
+                skops_trusted_types=["sklearn.tree._tree.Tree", "sklearn.utils._bunch.Bunch"]
+            )
+    return tuned_results
+
+def compare_tuned_models(tuned_results, results_df, X_val_p, y_val, problem_type):
+    """
+    Compare tuned models with their untuned versions on the validation set.
+    Args:
+        tuned_results (dict): output of tune_top_models.
+        results_df (pd.DataFrame): the untuned comparison table.
+        X_val_p: processed validation features.
+        y_val: validation target.
+        problem_type (str): 'regression' or 'classification'.
+    Returns:
+        comparison_df (pd.DataFrame): untuned vs tuned scores, best first.
+        best_model_name (str): name of the best tuned model.
+    """
+    metric = 'val_r2' if problem_type == 'regression' else 'val_accuracy'
+    comparison_records = []
+    for model_name in tuned_results:
+        record = {
+        'Model': model_name,
+        'Untuned Score': results_df.loc[model_name,metric],
+        'Tuned Score': tuned_results[model_name]['best_estimator'].score(X_val_p, y_val)
+        }
+        comparison_records.append(record)
+
+    comparison_df = pd.DataFrame(comparison_records).set_index('Model')
+    comparison_df['Improvement'] = comparison_df['Tuned Score'] - comparison_df['Untuned Score']
+    comparison_df = comparison_df.sort_values('Tuned Score', ascending=False)
+    best_model_name = comparison_df.index[0]
+
+    return comparison_df, best_model_name

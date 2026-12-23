@@ -1,0 +1,50 @@
+import argparse
+import sys
+from src.config import config
+from src.pipeline import run_pipeline
+
+def parse_args():
+    parser = argparse.ArgumentParser(
+    description= "Auto ML pipeline"
+    )
+
+    parser.add_argument(
+        "file_path",type = str, help="Path of the dataset (CSV or Excel)"
+    )
+    parser.add_argument(
+        "--target", type = str, required= True, help ="The target column"
+    )
+    parser.add_argument(
+        "--problem", type = str,required = True,choices= config.PROBLEM_TYPES,help = "regression or classification"
+    )
+    parser.add_argument(
+        "--top-n", type= int, default= 2,help="the best n models to be tuned"
+    )
+    parser.add_argument(
+        "--iter-n", type=int, default= 20,help="how many random hyperparameter combinations are tried for each tuned model"
+    )
+    
+    return parser.parse_args()
+
+def main():
+    args = parse_args()
+    try:
+        result = run_pipeline(
+            args.file_path, args.target, args.problem, args.top_n, args.iter_n
+        )
+    except (FileNotFoundError, ValueError) as e:
+        print(f"Error: {e}")
+        sys.exit(1)
+
+    print("\nBest model:", result['best_model_name'])
+
+    print("\nTest metrics:")
+    for name, value in result['test_metrics'].items():
+        print(f"  {name}: {value:.4f}")
+
+    print("\nModel saved in:", result['model_dir'])
+    print("\nAll models (validation):")
+    print(result['results_df'])
+
+if __name__ == "__main__":
+    main()

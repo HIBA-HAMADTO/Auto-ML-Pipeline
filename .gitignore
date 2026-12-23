@@ -258,3 +258,4 @@ env/
 .env
 .env.*
 !.env.example
+unimportant/
