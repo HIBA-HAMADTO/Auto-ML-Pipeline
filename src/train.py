@@ -75,8 +75,13 @@ def train_and_evaluate_model(model, X_train, X_val, y_train, y_val, problem_type
         mlflow.sklearn.log_model(
             model,
             name = "model",
-            skops_trusted_types=["sklearn.tree._tree.Tree", "sklearn.utils._bunch.Bunch"]) # type: ignore
-        
+            skops_trusted_types=[
+                "sklearn.tree._tree.Tree",
+                "sklearn.utils._bunch.Bunch",
+                "sklearn.metrics._dist_metrics.EuclideanDistance64",
+                "sklearn.neighbors._kd_tree.KDTree",
+            ],  
+        )      
         # Cross-validation
         cv_scores = cross_val_score(model, X_train, y_train, 
                 cv=config.CV_FOLDS, scoring=scoring, 
