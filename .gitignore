@@ -221,3 +221,40 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+# MLflow tracking
+experiments/
+mlruns/
+
+# Datasets
+src/data/*.csv
+src/data/*.xlsx
+src/data/*.parquet
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# IDE
+.vscode/
+.idea/
+
+# Temporary files
+*.log
+*.tmp
+.DS_Store
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
