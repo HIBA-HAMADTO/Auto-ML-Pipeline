@@ -136,10 +136,19 @@ def tune_top_models(results_df, models, X_train_p, y_train, problem_type, top_n=
                 'best_score': search.best_score_,
             }
 
+            TRUSTED_TYPES = [
+                "sklearn.tree._tree.Tree",
+                "sklearn.utils._bunch.Bunch",
+                "sklearn.neighbors._kd_tree.KDTree",
+                "sklearn.neighbors._ball_tree.BallTree",
+                "sklearn.metrics._dist_metrics.EuclideanDistance64",
+                "sklearn.metrics._dist_metrics.ManhattanDistance64",
+            ]
+            
             mlflow.sklearn.log_model(
                 search.best_estimator_,
                 name="tuned_model",
-                # skops_trusted_types=["sklearn.tree._tree.Tree", "sklearn.utils._bunch.Bunch"]
+                skops_trusted_types=TRUSTED_TYPES
             )
     return tuned_results
 

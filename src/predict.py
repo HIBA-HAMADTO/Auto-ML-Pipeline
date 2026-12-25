@@ -89,6 +89,13 @@ def predict_single_row(
     X_processed = preprocessor.transform(df)
     prediction = model.predict(X_processed)
 
+    # Load the label encoder, if this model was saved with one
+    encoder = None
+    encoder_path = Path(package["model_dir"]) / "label_encoder.joblib"
+    if encoder_path.exists():
+        encoder = joblib.load(encoder_path)
+        prediction = encoder.inverse_transform(prediction)
+
     output_col = (
         f"predicted_{target_col}"
         if not str(target_col).startswith("predicted_")
@@ -99,10 +106,13 @@ def predict_single_row(
 
     if problem_type == "classification" and hasattr(model, "predict_proba"):
         proba = model.predict_proba(X_processed)
-        classes = getattr(model, "classes_", None)
-        if classes is not None and len(classes) == 2:
-            result["prob_positive_class"] = proba[:, 1]
-        elif classes is not None:
+        classes = model.classes_
+        if encoder is not None:
+            classes = encoder.inverse_transform(classes)
+
+        if len(classes) == 2:
+            result[f"prob_{classes[1]}"] = proba[:, 1]
+        else:
             for idx, cls in enumerate(classes):
                 result[f"prob_{cls}"] = proba[:, idx]
 

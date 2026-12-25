@@ -278,11 +278,21 @@ def train_and_evaluate_model(
         }
 
         mlflow.log_metrics(valid_metrics)
-
+        
+        TRUSTED_TYPES = [
+            "sklearn.tree._tree.Tree",
+            "sklearn.utils._bunch.Bunch",
+            "sklearn.neighbors._kd_tree.KDTree",
+            "sklearn.neighbors._ball_tree.BallTree",
+            "sklearn.metrics._dist_metrics.EuclideanDistance64",
+            "sklearn.metrics._dist_metrics.ManhattanDistance64",
+        ]
+        
         # Save trained model
         mlflow.sklearn.log_model(
             model,
-            name="model"
+            name="model",
+            skops_trusted_types=TRUSTED_TYPES
         )
 
     return metrics, model
