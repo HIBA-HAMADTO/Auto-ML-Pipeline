@@ -38,7 +38,10 @@ def run_pipeline(file_path,target_column,problem_type,top_n = 2, n_iter=20, sele
         raise ValueError(f"None of the selected models can be tuned. Select at least one of: {list(grids)}")
     
     results_df, trained_models = train_all_models(models, X_train_p, X_val_p, y_train, y_val, problem_type)
-    
+
+    if not trained_models:
+        raise RuntimeError("All models failed during training.")
+
     tuned_results = tune_top_models(results_df, models, X_train_p, y_train, problem_type, top_n, n_iter)
 
     

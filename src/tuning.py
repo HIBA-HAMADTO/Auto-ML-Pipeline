@@ -139,7 +139,7 @@ def tune_top_models(results_df, models, X_train_p, y_train, problem_type, top_n=
             mlflow.sklearn.log_model(
                 search.best_estimator_,
                 name="tuned_model",
-                skops_trusted_types=["sklearn.tree._tree.Tree", "sklearn.utils._bunch.Bunch"]
+                # skops_trusted_types=["sklearn.tree._tree.Tree", "sklearn.utils._bunch.Bunch"]
             )
     return tuned_results
 
