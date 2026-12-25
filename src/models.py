@@ -7,6 +7,7 @@ def get_models(problem_type,selected = None):
     function to return a dictionary of models based on the problem type.
     Args:
         problem_type (str): The type of machine learning problem ('regression' or 'classification').
+        selected (list[str] | None): Optional subset of model names to return.
     Returns:
         dict: A dictionary containing model names as keys and model instances as values.
     """
@@ -33,12 +34,12 @@ def get_models(problem_type,selected = None):
             'Gradient Boosting': GradientBoostingRegressor(random_state=config.RANDOM_STATE),  # NEW: Sequential learning
             'Support Vector Regression': SVR()
         }
-        # voting_ensemble = VotingRegressor([
-        # ('ridge', Ridge(random_state=config.RANDOM_STATE)),
-        # ('rf', RandomForestRegressor(random_state=config.RANDOM_STATE, n_jobs=config.N_JOBS)),
-        # ('gb', GradientBoostingRegressor(random_state=config.RANDOM_STATE))
-        # ])
-        # models['Voting Ensemble'] = voting_ensemble
+        voting_ensemble = VotingRegressor([
+        ('ridge', Ridge(random_state=config.RANDOM_STATE)),
+        ('rf', RandomForestRegressor(random_state=config.RANDOM_STATE, n_jobs=config.N_JOBS)),
+        ('gb', GradientBoostingRegressor(random_state=config.RANDOM_STATE))
+        ])
+        models['Voting Ensemble'] = voting_ensemble
 
 
     else:
@@ -75,18 +76,18 @@ def get_models(problem_type,selected = None):
             'K-Nearest Neighbors': KNeighborsClassifier(n_jobs=config.N_JOBS),
             'Support Vector Machine': SVC(
                 random_state=config.RANDOM_STATE,
-                # probability=True,
+                probability=True,
                 kernel='rbf',
                 C=1.0
             )
         }
-        # voting_ensemble = VotingClassifier([
-        #     ('rf', models['Random Forest']),
-        #     ('gb', models['Gradient Boosting']),
-        #     ('lr', models['Logistic Regression'])
-        #         ], voting='soft')
+        voting_ensemble = VotingClassifier([
+            ('rf', models['Random Forest']),
+            ('gb', models['Gradient Boosting']),
+            ('lr', models['Logistic Regression'])
+                ], voting='soft')
         
-        # models['Voting Ensemble'] = voting_ensemble
+        models['Voting Ensemble'] = voting_ensemble
     if selected is None:
         return models
 
