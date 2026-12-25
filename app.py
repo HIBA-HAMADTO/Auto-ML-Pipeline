@@ -2,6 +2,7 @@ import os
 import streamlit as st
 import matplotlib.pyplot as plt
 
+from src.models import get_models
 from src.config import config
 from src.data_handle import data_loader
 from src.eda import (data_summary, features_data_types, missing_values,
@@ -38,31 +39,43 @@ st.dataframe(df.head())
 target = st.selectbox("Target column", df.columns)
 problem = st.radio("Problem type", config.PROBLEM_TYPES, horizontal=True)
 
+# ---------- 4. Optional EDA (slow on weak machines, so only on request) ----------
+if st.checkbox("Show EDA"):
+    st.subheader("Data summary")
+    st.write(data_summary(df))
+
+    st.subheader("Data types")
+    st.write(features_data_types(df).astype(str))
+
+    st.subheader("Missing values")
+    st.write(missing_values(df))
+
+    st.subheader("Feature distributions")
+    st.pyplot(plot_distributions(df))
+    st.pyplot(plot_correlation(df))
+    if problem == "classification":
+        st.subheader("Target distribution")
+        st.pyplot(target_distribution(df, target))
+    plt.close("all")  # free the figures' memory
+
+
+names = list(get_models(problem).keys())
+selected = st.multiselect("Models to train", names, default=names, key=f"models_{problem}")
+
 col1, col2 = st.columns(2)
 top_n = col1.number_input("Models to tune", min_value=1, max_value=5, value=2)
 n_iter = col2.number_input("Random tries per model", min_value=1, max_value=100, value=20)
 
-# ---------- 4. Optional EDA (slow on weak machines, so only on request) ----------
-if st.checkbox("Show EDA"):
-    st.write(data_summary(df))
-    st.write(features_data_types(df).astype(str))
-    st.write(missing_values(df))
-    st.pyplot(plot_distributions(df))
-    st.pyplot(plot_correlation(df))
-    if problem == "classification":
-        st.pyplot(target_distribution(df, target))
-    plt.close("all")  # free the figures' memory
-
 # ---------- 5. Run the pipeline ----------
 # The inputs that define a run; used to tell if a saved result is still valid
-run_key = (file_path, target, problem, int(top_n), int(n_iter))
+run_key = (file_path, target, problem, int(top_n), int(n_iter),tuple(selected))
 
-if st.button("Run pipeline"):
+if st.button("Run pipeline", disabled=not selected):
     with st.spinner("Training, tuning and evaluating... this can take a while"):
         try:
             # session_state survives Streamlit's rerun-on-every-click behaviour
             st.session_state["result"] = run_pipeline(
-                file_path, target, problem, int(top_n), int(n_iter)
+                file_path, target, problem, int(top_n), int(n_iter),selected
             )
             st.session_state["run_key"] = run_key
         except (FileNotFoundError, ValueError) as e:

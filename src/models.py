@@ -2,7 +2,7 @@
 from src.config import config
 
 
-def get_models(problem_type):
+def get_models(problem_type,selected = None):
     """
     function to return a dictionary of models based on the problem type.
     Args:
@@ -87,5 +87,12 @@ def get_models(problem_type):
         #         ], voting='soft')
         
         # models['Voting Ensemble'] = voting_ensemble
-    return models
+    if selected is None:
+        return models
 
+    # Detects if the user passed a not valid or unknown model
+    unknown_models= [name for name in selected if name not in models]
+    if unknown_models:
+        raise ValueError(f"Unknown models: {unknown_models}. Valid models: {list(models)}")
+
+    return {name: models[name] for name in selected}

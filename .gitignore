@@ -259,3 +259,18 @@ env/
 .env.*
 !.env.example
 unimportant/
+
+# AutoML generated artifacts
+/models/
+/uploads/
+
+# Local testing datasets
+/data/
+
+# Experiment outputs
+/experiments/
+/mlruns/
+
+# Generated model files
+*.pkl
+*.joblib

@@ -23,6 +23,10 @@ def parse_args():
     parser.add_argument(
         "--iter-n", type=int, default= 20,help="how many random hyperparameter combinations are tried for each tuned model"
     )
+    parser.add_argument(
+        "--models", nargs="+", default=None,
+        help='models to train, e.g. --models "Random Forest" "Gradient Boosting" (default: all)'
+    )
     
     return parser.parse_args()
 
@@ -30,7 +34,7 @@ def main():
     args = parse_args()
     try:
         result = run_pipeline(
-            args.file_path, args.target, args.problem, args.top_n, args.iter_n
+            args.file_path, args.target, args.problem, args.top_n, args.iter_n, args.models
         )
     except (FileNotFoundError, ValueError) as e:
         print(f"Error: {e}")

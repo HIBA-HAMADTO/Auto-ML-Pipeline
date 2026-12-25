@@ -4,15 +4,16 @@ from src.prep import build_preprocessor, split_data
 from src.tracking import initialize_mlflow
 from src.models import get_models
 from src.train import train_all_models
-from src.tuning import tune_top_models, compare_tuned_models
+from src.tuning import tune_top_models, compare_tuned_models, get_param_grids
 from src.evaluation import evaluate_on_test
 from src.save import save_model_package
 
 
-def run_pipeline(file_path,target_column,problem_type,top_n = 2, n_iter=20):
+def run_pipeline(file_path,target_column,problem_type,top_n = 2, n_iter=20, selected_models =None):
     """
     it takes a data file, a target column and a problem type,
     and runs the whole pipeline in order, from loading the data to saving the final model.
+
     """
     df = data_loader(file_path)
 
@@ -29,11 +30,18 @@ def run_pipeline(file_path,target_column,problem_type,top_n = 2, n_iter=20):
     X_val_p = preprocessor.transform(X_val)
     X_test_p = preprocessor.transform(X_test)
 
-    models = get_models(problem_type)
-    results_df, trained_models = train_all_models(models, X_train_p, X_val_p, y_train, y_val, problem_type)
+    models = get_models(problem_type,selected_models)
 
+    grids = get_param_grids(problem_type)
+
+    if not any(name in grids for name in models):
+        raise ValueError(f"None of the selected models can be tuned. Select at least one of: {list(grids)}")
+    
+    results_df, trained_models = train_all_models(models, X_train_p, X_val_p, y_train, y_val, problem_type)
+    
     tuned_results = tune_top_models(results_df, models, X_train_p, y_train, problem_type, top_n, n_iter)
 
+    
     comparison_df, best_model_name = compare_tuned_models(tuned_results, results_df, X_val_p, y_val, problem_type)
     best_model = tuned_results[best_model_name]['best_estimator']
 
